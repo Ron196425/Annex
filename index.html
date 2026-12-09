@@ -59,7 +59,7 @@
       background: var(--bg-panel); border: 1px solid var(--border);
       border-radius: 8px; padding: 18px; margin-bottom: 16px;
     }
-    .form-row { display: grid; grid-template-columns: 0.8fr 1.4fr 0.8fr; gap: 16px; }
+    .form-row { display: grid; grid-template-columns: 0.9fr 1.3fr 0.8fr; gap: 16px; }
     @media (max-width: 820px) { .form-row { grid-template-columns: 1fr; } }
 
     .input-group { display: flex; align-items: center; gap: 10px; }
@@ -173,7 +173,7 @@
       <div class="form-row">
         <div class="input-group">
           <label for="pdlInput">PDL ID:</label>
-          <input type="text" id="pdlInput" placeholder="Ex. PDL-001" />
+          <input type="text" id="pdlInput" placeholder="Auto: PDL-0001" />
         </div>
         <div class="input-group">
           <label for="nameInput">NAME:</label>
@@ -257,7 +257,7 @@
 
   <script>
     // =========================================================
-    // 1. SUPABASE CONFIG (Ilisi ang SUPABASE_ANON_KEY)
+    // 1. SUPABASE CONFIG
     // =========================================================
     const SUPABASE_URL = "https://ripijcajfwpghvrfrytl.supabase.co";
     const SUPABASE_ANON_KEY = "sb_publishable_aAdxnI7hiW8Uet8Mp4mNXw_IGsR2LH5";
@@ -383,37 +383,50 @@
     }
 
     // =========================================================
-    // 4. EDITOR CRUD ACTIONS
+    // 4. AUTOMATED PDL ID & EDITOR CRUD ACTIONS
     // =========================================================
     function normalizeDorm(raw) {
       return String(raw || "").trim().replace(/^dorm\s*/i, "").trim();
     }
 
+    async function getNextAutoPdlId(prefix = "PDL-") {
+      const { data, error } = await db.rpc("generate_next_pdl_id", { prefix });
+      if (error) throw error;
+      return data;
+    }
+
     async function addResident() {
       if (!isEditor) return;
-      const pdl_id = document.getElementById("pdlInput").value.trim() || null;
+      let pdl_id = document.getElementById("pdlInput").value.trim();
       const name = document.getElementById("nameInput").value.trim();
       const dorm = normalizeDorm(document.getElementById("dormInput").value);
       if (!name || !dorm) return alert("Palihug isulod ang NAME ug DORM.");
 
-      const payload = {
-        pdl_id,
-        name,
-        dorm,
-        status: "Active",
-        updated_by: currentUser.email,
-        updated_at: new Date().toISOString()
-      };
+      try {
+        if (!pdl_id) {
+          pdl_id = await getNextAutoPdlId("PDL-");
+        }
 
-      // Kung naay PDL ID, upsert aron automatic ma-overwrite kung existing na
-      const { error } = pdl_id
-        ? await db.from("dorm_residents").upsert([payload], { onConflict: "pdl_id" })
-        : await db.from("dorm_residents").insert([payload]);
+        const payload = {
+          pdl_id,
+          name,
+          dorm,
+          status: "Active",
+          updated_by: currentUser.email,
+          updated_at: new Date().toISOString()
+        };
 
-      if (error) return alert("Error: " + error.message);
-      expandedDorms.add(dorm);
-      clearForm();
-      await fetchResidents();
+        const { error } = await db
+          .from("dorm_residents")
+          .upsert([payload], { onConflict: "pdl_id" });
+
+        if (error) return alert("Error: " + error.message);
+        expandedDorms.add(dorm);
+        clearForm();
+        await fetchResidents();
+      } catch (err) {
+        alert("Failed to generate PDL ID: " + (err.message || err));
+      }
     }
 
     async function updateResident() {
@@ -508,7 +521,7 @@
     }
 
     // =========================================================
-    // 5. IMPORT EXCEL (OVERWRITE IF PDL ID EXISTS)
+    // 5. IMPORT EXCEL (OVERWRITE IF PDL ID EXISTS, AUTO IF BLANK)
     // =========================================================
     function triggerExcelImport() {
       if (!isEditor) return;
@@ -543,12 +556,11 @@
           return;
         }
 
-        const withPdlMap = new Map();
-        const withoutPdl = [];
+        const upsertMap = new Map();
         let skipped = 0;
 
-        rows.forEach((row) => {
-          const pdlId = pickColumn(row, ["PDL ID", "PDL_ID", "PDLID", "ID"]);
+        for (const row of rows) {
+          let pdlId = pickColumn(row, ["PDL ID", "PDL_ID", "PDLID", "ID"]);
           const name = pickColumn(row, ["Name (Apelyido, Pangalan)", "Name", "Full Name", "Pangalan"]);
           const rawDorm = pickColumn(row, ["Dorm", "Dormitory", "Dorm No", "Dorm Number"]);
           const status = pickColumn(row, ["Details / Status", "Status", "Details"]) || "Active";
@@ -556,52 +568,39 @@
 
           if (!name || !dorm) {
             skipped++;
-            return;
+            continue;
           }
 
-          const record = {
-            pdl_id: pdlId || null,
+          if (!pdlId) {
+            pdlId = await getNextAutoPdlId("PDL-");
+          }
+
+          upsertMap.set(pdlId, {
+            pdl_id: pdlId,
             name,
             dorm,
             status,
             updated_by: currentUser.email,
             updated_at: new Date().toISOString()
-          };
+          });
+        }
 
-          if (pdlId) {
-            // Deduplicate sa sulod sa Excel kung nag-doble ang PDL ID
-            withPdlMap.set(pdlId, record);
-          } else {
-            withoutPdl.push(record);
-          }
-        });
+        const upsertList = Array.from(upsertMap.values());
 
-        const upsertList = Array.from(withPdlMap.values());
-
-        if (upsertList.length === 0 && withoutPdl.length === 0) {
+        if (upsertList.length === 0) {
           alert("Walay valid nga rows. Siguroa nga naay 'Name' ug 'Dorm' columns ang Excel.");
           return;
         }
 
-        // Batch upsert para sa tanang naay PDL ID (overwrite kung existing)
-        if (upsertList.length > 0) {
-          const { error } = await db
-            .from("dorm_residents")
-            .upsert(upsertList, { onConflict: "pdl_id" });
-          if (error) throw error;
-        }
-
-        // Insert para sa mga walay PDL ID
-        if (withoutPdl.length > 0) {
-          const { error } = await db.from("dorm_residents").insert(withoutPdl);
-          if (error) throw error;
-        }
+        const { error } = await db
+          .from("dorm_residents")
+          .upsert(upsertList, { onConflict: "pdl_id" });
+        if (error) throw error;
 
         await fetchResidents();
         alert(
           `Import Complete!\n` +
-          `• Imported / Overwritten (with PDL ID): ${upsertList.length}\n` +
-          `• Added (without PDL ID): ${withoutPdl.length}\n` +
+          `• Imported / Overwritten: ${upsertList.length}\n` +
           `• Skipped (incomplete): ${skipped}`
         );
       } catch (err) {
