@@ -1,0 +1,1226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Request Form & Approval Workflow</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card-2: #0b1220;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --border: #334155;
+      --accent: #38bdf8;
+      --ok: #22c55e;
+      --bad: #ef4444;
+      --purple: #a855f7;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding: 20px; }
+    .container { max-width: 1020px; margin: 0 auto; }
+    .login-box {
+      max-width: 420px; margin: 60px auto; background: var(--card);
+      border: 1px solid var(--border); border-radius: 14px; padding: 24px;
+    }
+    .login-box h2 { margin: 0 0 6px; font-size: 1.25rem; }
+    .field { margin-top: 12px; display: flex; flex-direction: column; gap: 6px; }
+    header {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+      gap: 12px; background: var(--card); padding: 16px 20px; border-radius: 12px;
+      border: 1px solid var(--border); margin-bottom: 18px;
+    }
+    h1 { margin: 0; font-size: 1.2rem; }
+    .sub { color: var(--muted); font-size: 0.85rem; margin-top: 4px; }
+    .user-panel { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .role-pill {
+      background: rgba(56,189,248,0.18); color: #7dd3fc; border: 1px solid rgba(56,189,248,0.35);
+      padding: 5px 12px; border-radius: 999px; font-size: 0.82rem; font-weight: 700; text-transform: uppercase;
+    }
+    input, button {
+      border-radius: 8px; border: 1px solid var(--border); padding: 9px 12px; font-size: 0.9rem;
+    }
+    input { background: var(--card-2); color: var(--text); width: 100%; }
+    button { cursor: pointer; font-weight: 600; background: var(--accent); color: #041322; border: none; }
+    button:hover { opacity: 0.92; }
+    .btn-send { background: var(--purple); color: #fff; }
+    .btn-approve { background: var(--ok); color: #052e16; }
+    .btn-reject { background: var(--bad); color: #fff; }
+    .btn-secondary { background: #334155; color: var(--text); }
+
+    .live-toast {
+      position: fixed; bottom: 20px; right: 20px; z-index: 999;
+      background: #16a34a; color: #fff; padding: 12px 18px; border-radius: 10px;
+      font-weight: 700; font-size: 0.9rem; box-shadow: 0 10px 25px rgba(0,0,0,0.4);
+      display: none;
+    }
+
+    .form-card {
+      background: var(--card); padding: 20px; border-radius: 12px;
+      border: 1px solid var(--border); margin-bottom: 22px;
+    }
+    .archive-bar {
+      display: flex; flex-direction: column; gap: 12px;
+      background: var(--card); padding: 14px 18px; border-radius: 12px;
+      border: 1px solid var(--border); margin-bottom: 20px;
+    }
+    .archive-top {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;
+    }
+    .archive-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .archive-controls input[type="date"] { width: auto; }
+    .filter-tabs { display: flex; flex-wrap: wrap; gap: 8px; }
+    .tab-btn {
+      background: var(--card-2); color: #cbd5e1; border: 1px solid var(--border);
+      padding: 6px 12px; font-size: 0.82rem; border-radius: 999px;
+    }
+    .tab-btn.active {
+      background: var(--accent); color: #041322; border-color: var(--accent);
+    }
+
+    .date-group-header {
+      display: flex; justify-content: space-between; align-items: center;
+      background: #172033; border-left: 4px solid var(--accent);
+      padding: 10px 16px; border-radius: 8px; margin: 22px 0 12px;
+      font-weight: 700; font-size: 1rem;
+    }
+    .date-count {
+      background: rgba(148,163,184,0.16); color: #cbd5e1;
+      padding: 3px 10px; border-radius: 999px; font-size: 0.78rem;
+    }
+    .form-grid-2 {
+      display: grid; grid-template-columns: 2fr 1fr; gap: 12px; margin-top: 12px;
+    }
+    @media (max-width: 700px) { .form-grid-2 { grid-template-columns: 1fr; } }
+    .item-entry-row {
+      display: grid; grid-template-columns: 3fr 1fr auto; gap: 8px; margin-top: 8px;
+    }
+
+    /* Viewer Compact Card (Name & Dorm Only until clicked) */
+    .viewer-compact-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 18px;
+      margin-bottom: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      cursor: pointer;
+      transition: border-color 0.15s;
+    }
+    .viewer-compact-card:hover { border-color: var(--accent); }
+    .viewer-name-dorm { display: flex; flex-direction: column; gap: 4px; }
+    .viewer-name { font-size: 1.05rem; font-weight: 700; color: #f8fafc; }
+    .viewer-dorm { font-size: 0.88rem; color: #94a3b8; }
+
+    /* Official Paper-Style Request Form Card */
+    .paper-form {
+      background: #ffffff;
+      color: #0f172a;
+      border: 2px solid #1e293b;
+      border-radius: 8px;
+      padding: 24px 28px;
+      margin-bottom: 18px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.3);
+      position: relative;
+    }
+    .paper-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 2px solid #0f172a;
+      padding-bottom: 8px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .paper-title {
+      font-size: 1.25rem;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+    }
+
+    /* 6-Stage Progress Tracker */
+    .steps-track {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 5px;
+      margin-bottom: 14px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-align: center;
+    }
+    @media (max-width: 760px) { .steps-track { grid-template-columns: repeat(3, 1fr); } }
+    .step-pill {
+      padding: 5px 6px;
+      border-radius: 6px;
+      background: #f1f5f9;
+      color: #64748b;
+      border: 1px solid #cbd5e1;
+    }
+    .step-pill.done { background: #dcfce7; color: #166534; border-color: #86efac; }
+    .step-pill.current { background: #e0f2fe; color: #0369a1; border-color: #7dd3fc; }
+    .step-pill.rejected { background: #fee2e2; color: #991b1b; border-color: #fca5a5; }
+
+    .paper-meta-grid {
+      display: grid;
+      grid-template-columns: 1.6fr 1fr;
+      gap: 8px 20px;
+      font-size: 0.92rem;
+      margin-bottom: 16px;
+    }
+    .paper-line { display: flex; align-items: baseline; gap: 6px; }
+    .paper-line strong { white-space: nowrap; }
+    .paper-val {
+      border-bottom: 1px solid #0f172a;
+      flex: 1;
+      padding: 0 6px 2px;
+      font-weight: 600;
+      min-height: 20px;
+    }
+    .paper-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 12px 0 20px;
+      font-size: 0.92rem;
+    }
+    .paper-table th, .paper-table td {
+      border: 1px solid #0f172a;
+      padding: 7px 10px;
+      text-align: left;
+    }
+    .paper-table th { background: #f1f5f9; font-weight: 700; }
+    .paper-table td.qty-col, .paper-table th.qty-col { width: 120px; text-align: center; }
+
+    /* Signatories Grid */
+    .sig-row-4 {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+      margin-top: 22px;
+      text-align: center;
+      font-size: 0.8rem;
+    }
+    @media (max-width: 780px) { .sig-row-4 { grid-template-columns: repeat(2, 1fr); } }
+    .sig-box { display: flex; flex-direction: column; align-items: center; }
+    .sig-label { align-self: flex-start; font-weight: 600; margin-bottom: 6px; color: #334155; }
+    .sig-area {
+      min-height: 54px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      padding-bottom: 3px;
+    }
+    .e-sign-script {
+      font-family: 'Caveat', cursive;
+      font-size: 1.45rem;
+      font-weight: 700;
+      color: #1d4ed8;
+      line-height: 1;
+      transform: rotate(-3deg);
+    }
+    .e-stamp {
+      display: inline-block;
+      border: 2px solid #15803d;
+      color: #15803d;
+      font-size: 0.64rem;
+      font-weight: 800;
+      padding: 1px 5px;
+      border-radius: 4px;
+      letter-spacing: 0.4px;
+      text-transform: uppercase;
+      margin-top: 2px;
+    }
+    .e-stamp.rejected { border-color: #b91c1c; color: #b91c1c; }
+    .sig-line {
+      border-top: 1px solid #0f172a;
+      width: 100%;
+      padding-top: 4px;
+      font-weight: 800;
+      text-transform: uppercase;
+    }
+    .sig-sub { font-size: 0.74rem; font-weight: 600; color: #334155; }
+    .sig-warden {
+      margin: 24px auto 6px;
+      max-width: 310px;
+      text-align: center;
+      font-size: 0.85rem;
+    }
+
+    .badge { padding: 4px 10px; border-radius: 999px; font-size: 0.75rem; font-weight: 700; text-transform: uppercase; }
+    .st-draft { background: #f3e8ff; color: #6b21a8; }
+    .st-for_checker { background: #e0f2fe; color: #075985; }
+    .st-for_chief_wdu { background: #fef3c7; color: #92400e; }
+    .st-for_searcher { background: #e0e7ff; color: #3730a3; }
+    .st-for_warden { background: #fae8ff; color: #86198f; }
+    .st-for_viewer_approved, .st-approved { background: #dcfce7; color: #166534; }
+    .st-for_viewer_rejected, .st-rejected { background: #fee2e2; color: #991b1b; }
+    .st-archived_done { background: #e2e8f0; color: #334155; }
+
+    .workflow-bar {
+      background: #0f172a;
+      color: #f8fafc;
+      border-radius: 8px;
+      padding: 12px 14px;
+      margin-top: 16px;
+    }
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .comment-row { display: flex; gap: 8px; flex: 1; min-width: 240px; }
+    .comments-list {
+      margin-top: 10px;
+      background: #1e293b;
+      border-radius: 6px;
+      padding: 8px 12px;
+      font-size: 0.82rem;
+    }
+    .comment-item { padding: 3px 0; border-bottom: 1px solid rgba(148,163,184,0.2); }
+    .comment-item:last-child { border-bottom: none; }
+    .muted { color: var(--muted); }
+    .err { color: #fca5a5; font-size: 0.85rem; margin-top: 10px; }
+    .hidden { display: none !important; }
+
+    @media print {
+      body { background: #fff; padding: 0; }
+      header, #createSection, .archive-bar, .date-group-header, .steps-track, .workflow-bar, .live-toast, .viewer-compact-card, .no-print { display: none !important; }
+      .paper-form { box-shadow: none; border: none; page-break-after: always; }
+    }
+  </style>
+</head>
+<body>
+  <div id="liveToast" class="live-toast"></div>
+
+  <!-- LOGIN VIEW -->
+  <div id="loginView" class="login-box">
+    <h2>Request Form System Login</h2>
+    <div class="muted" style="font-size:0.85rem;">Mag-login gamit ang imong account (Creator, Checker, Chief WDU, Searcher, Warden, o Viewer).</div>
+    <form onsubmit="handleLogin(event)">
+      <div class="field">
+        <label for="loginEmail">Email</label>
+        <input type="email" id="loginEmail" required placeholder="e.g. creator@test.com" />
+      </div>
+      <div class="field">
+        <label for="loginPassword">Password</label>
+        <input type="password" id="loginPassword" required placeholder="••••••••" />
+      </div>
+      <div class="field" style="margin-top:16px;">
+        <button type="submit">Login</button>
+      </div>
+      <div id="loginError" class="err"></div>
+    </form>
+  </div>
+
+  <!-- APP VIEW -->
+  <div id="appView" class="container hidden">
+    <header>
+      <div>
+        <h1>PDL Request Form & Live Approval</h1>
+        <div class="sub" id="syncStatus">Connecting to Supabase...</div>
+      </div>
+      <div class="user-panel">
+        <span id="userEmailLabel" class="muted" style="font-size:0.85rem;"></span>
+        <span id="userRoleBadge" class="role-pill">ROLE</span>
+        <button class="btn-secondary" onclick="handleLogout()">Logout</button>
+      </div>
+    </header>
+
+    <!-- CREATOR FORM BUILDER -->
+    <section class="form-card" id="createSection">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+        <strong>Creator: Bag-ong Request Form</strong>
+        <span class="muted" style="font-size:0.85rem;">Next Control #: <strong id="nextControlPreview" style="color:#38bdf8;">-</strong></span>
+      </div>
+
+      <div class="form-grid-2">
+        <div class="field">
+          <label>Name (PDL Name)</label>
+          <input type="text" id="fPdlName" placeholder="e.g. Juan Dela Cruz" />
+        </div>
+        <div class="field">
+          <label>Dorm</label>
+          <input type="text" id="fDorm" placeholder="e.g. Dorm 3" />
+        </div>
+        <div class="field">
+          <label>Purpose</label>
+          <input type="text" id="fPurpose" placeholder="e.g. Medical / Personal Needs" />
+        </div>
+        <div class="field">
+          <label>Entry Date</label>
+          <input type="date" id="fEntryDate" onchange="updateNextControlPreview()" />
+        </div>
+      </div>
+
+      <div style="margin-top:16px;">
+        <strong>Items Requested & Quantity</strong>
+        <div id="draftItemsRows"></div>
+        <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;">
+          <button type="button" class="btn-secondary" onclick="addDraftItemRow()">+ Add Another Item</button>
+          <button type="button" onclick="saveRequestForm()">Save Request Form (Draft)</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- DATE ARCHIVE & STATUS FILTER -->
+    <section class="archive-bar" id="archiveBarSection">
+      <div class="archive-top">
+        <div>
+          <strong id="archiveTitle">Saved Requests & Date Archive</strong>
+          <div class="sub" id="archiveSummary">Showing all saved dates</div>
+        </div>
+        <div class="archive-controls">
+          <input type="date" id="filterDateInput" onchange="setDateFilter(this.value)" title="Filter by specific date" />
+          <button type="button" class="btn-secondary" onclick="setTodayFilter()">Today</button>
+          <button type="button" onclick="clearDateFilter()">All Dates</button>
+        </div>
+      </div>
+
+      <div class="filter-tabs" id="statusTabs">
+        <button type="button" class="tab-btn active" data-tab="all" onclick="setStatusTab('all')">All</button>
+        <button type="button" class="tab-btn" data-tab="in_process" onclick="setStatusTab('in_process')">In Process</button>
+        <button type="button" class="tab-btn" data-tab="approved" onclick="setStatusTab('approved')">Approved</button>
+        <button type="button" class="tab-btn" data-tab="rejected" onclick="setStatusTab('rejected')">Disapproved</button>
+        <button type="button" class="tab-btn" data-tab="done" onclick="setStatusTab('done')">Done (Returned to Creator)</button>
+      </div>
+    </section>
+
+    <main id="itemsContainer"></main>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>
+    const SUPABASE_URL = "https://ripijcajfwpghvrfrytl.supabase.co";
+    const SUPABASE_ANON_KEY = "sb_publishable_aAdxnI7hiW8Uet8Mp4mNXw_IGsR2LH5";
+
+    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    let currentUser = null;
+    let currentRole = "viewer";
+    let cachedItems = [];
+    let channelSub = null;
+    let draftRows = [{ name: "", qty: "1" }];
+    let activeDateFilter = "";
+    let activeStatusTab = "all";
+    let expandedViewerIds = new Set();
+
+    function showToast(msg) {
+      const el = document.getElementById("liveToast");
+      if (!el) return;
+      el.textContent = msg;
+      el.style.display = "block";
+      setTimeout(() => { el.style.display = "none"; }, 4000);
+    }
+
+    function todayISO() {
+      const d = new Date();
+      const yyyy = d.getFullYear();
+      const mm = String(d.getMonth() + 1).padStart(2, "0");
+      const dd = String(d.getDate()).padStart(2, "0");
+      return `${yyyy}-${mm}-${dd}`;
+    }
+
+    function extractDateKey(item) {
+      if (item.entry_date && /^\d{4}-\d{2}-\d{2}$/.test(item.entry_date)) {
+        return item.entry_date;
+      }
+      if (item.created_at) {
+        const d = new Date(item.created_at);
+        if (!isNaN(d.getTime())) {
+          const yyyy = d.getFullYear();
+          const mm = String(d.getMonth() + 1).padStart(2, "0");
+          const dd = String(d.getDate()).padStart(2, "0");
+          return `${yyyy}-${mm}-${dd}`;
+        }
+      }
+      return "Unknown Date";
+    }
+
+    function nowStamp() {
+      return new Date().toLocaleString([], { month: "short", day: "2-digit", hour: "2-digit", minute: "2-digit" });
+    }
+
+    function generateNextControlNo(targetDate = "") {
+      const dateInput = document.getElementById("fEntryDate");
+      const datePrefix = targetDate || (dateInput && dateInput.value) || todayISO();
+      const sameDayForms = cachedItems.filter(x => (x.control_no || "").startsWith(datePrefix + "/"));
+      let maxSeq = 0;
+      sameDayForms.forEach(x => {
+        const parts = (x.control_no || "").split("/");
+        const num = parseInt(parts[1], 10);
+        if (!isNaN(num) && num > maxSeq) maxSeq = num;
+      });
+      const nextSeq = String(maxSeq + 1).padStart(3, "0");
+      return `${datePrefix}/${nextSeq}`;
+    }
+
+    function updateNextControlPreview() {
+      const previewEl = document.getElementById("nextControlPreview");
+      if (previewEl) previewEl.textContent = generateNextControlNo();
+    }
+
+    function setDateFilter(dateVal) {
+      activeDateFilter = dateVal || "";
+      render();
+    }
+
+    function setTodayFilter() {
+      const t = todayISO();
+      document.getElementById("filterDateInput").value = t;
+      activeDateFilter = t;
+      render();
+    }
+
+    function clearDateFilter() {
+      document.getElementById("filterDateInput").value = "";
+      activeDateFilter = "";
+      render();
+    }
+
+    function setStatusTab(tab) {
+      activeStatusTab = tab;
+      document.querySelectorAll("#statusTabs .tab-btn").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.tab === tab);
+      });
+      render();
+    }
+
+    function toggleViewerCard(id) {
+      if (expandedViewerIds.has(id)) expandedViewerIds.delete(id);
+      else expandedViewerIds.add(id);
+      render();
+    }
+
+    function matchesStatusTab(item) {
+      if (activeStatusTab === "all") return true;
+      if (activeStatusTab === "approved") {
+        return ["for_viewer_approved", "approved"].includes(item.status);
+      }
+      if (activeStatusTab === "rejected") {
+        return ["for_viewer_rejected", "rejected"].includes(item.status);
+      }
+      if (activeStatusTab === "done") {
+        return item.status === "archived_done";
+      }
+      if (activeStatusTab === "in_process") {
+        return ["draft", "for_checker", "pending_check", "for_chief_wdu", "checked", "for_searcher", "reviewed", "for_warden"].includes(item.status);
+      }
+      return true;
+    }
+
+    function renderDraftRows() {
+      const container = document.getElementById("draftItemsRows");
+      container.innerHTML = draftRows.map((row, idx) => `
+        <div class="item-entry-row">
+          <input type="text" placeholder="Item Requested #${idx + 1}" value="${escapeHtml(row.name)}"
+            oninput="draftRows[${idx}].name = this.value" />
+          <input type="text" placeholder="Qty" value="${escapeHtml(row.qty)}"
+            oninput="draftRows[${idx}].qty = this.value" />
+          <button type="button" class="btn-secondary" onclick="removeDraftItemRow(${idx})" ${draftRows.length === 1 ? "disabled" : ""}>✕</button>
+        </div>
+      `).join("");
+    }
+
+    function addDraftItemRow() {
+      draftRows.push({ name: "", qty: "1" });
+      renderDraftRows();
+    }
+
+    function removeDraftItemRow(idx) {
+      if (draftRows.length <= 1) return;
+      draftRows.splice(idx, 1);
+      renderDraftRows();
+    }
+
+    async function handleLogin(e) {
+      e.preventDefault();
+      const errEl = document.getElementById("loginError");
+      errEl.textContent = "";
+
+      const email = document.getElementById("loginEmail").value.trim();
+      const password = document.getElementById("loginPassword").value;
+
+      const { data, error } = await sb.auth.signInWithPassword({ email, password });
+      if (error) {
+        errEl.textContent = error.message;
+        return;
+      }
+      document.getElementById("loginPassword").value = "";
+      await initAuthenticatedUser(data.user);
+    }
+
+    async function handleLogout() {
+      if (channelSub) {
+        await sb.removeChannel(channelSub);
+        channelSub = null;
+      }
+      await sb.auth.signOut();
+      currentUser = null;
+      currentRole = "viewer";
+      cachedItems = [];
+      expandedViewerIds.clear();
+      showLogin();
+    }
+
+    function showLogin() {
+      document.getElementById("appView").classList.add("hidden");
+      document.getElementById("loginView").classList.remove("hidden");
+    }
+
+    function showApp() {
+      document.getElementById("loginView").classList.add("hidden");
+      document.getElementById("appView").classList.remove("hidden");
+    }
+
+    async function loadUserRole(user) {
+      const { data, error } = await sb.from("profiles").select("role").eq("id", user.id).single();
+      if (error || !data?.role) return "viewer";
+      return data.role;
+    }
+
+    function roleDisplayName(role) {
+      if (role === "chief_wdu") return "CHIEF WDU";
+      if (role === "approver") return "ADMIN / WARDEN";
+      return role.toUpperCase();
+    }
+
+    async function initAuthenticatedUser(user) {
+      currentUser = user;
+      currentRole = await loadUserRole(user);
+
+      document.getElementById("userEmailLabel").textContent = user.email;
+      document.getElementById("userRoleBadge").textContent = roleDisplayName(currentRole);
+      document.getElementById("createSection").style.display = currentRole === "creator" ? "block" : "none";
+      document.getElementById("statusTabs").style.display = currentRole === "viewer" ? "none" : "flex";
+      document.getElementById("archiveTitle").textContent = currentRole === "viewer"
+        ? "Viewer Queue (Click Name / Dorm to View Status)"
+        : "Saved Requests & Date Archive";
+
+      document.getElementById("fEntryDate").value = todayISO();
+      renderDraftRows();
+
+      showApp();
+      await fetchItems();
+      subscribeRealtime();
+    }
+
+    async function fetchItems() {
+      const statusEl = document.getElementById("syncStatus");
+      const { data, error } = await sb
+        .from("requests")
+        .select("*")
+        .order("created_at", { ascending: false });
+
+      if (error) {
+        statusEl.textContent = "Supabase Error: " + error.message;
+        statusEl.style.color = "#fca5a5";
+        render();
+        return;
+      }
+
+      statusEl.textContent = "Connected to Supabase • Live Auto-Sync Active";
+      statusEl.style.color = "#86efac";
+      cachedItems = data || [];
+
+      updateNextControlPreview();
+      render();
+    }
+
+    function subscribeRealtime() {
+      if (channelSub) return;
+      channelSub = sb.channel("requests-form-realtime")
+        .on("postgres_changes", { event: "UPDATE", schema: "public", table: "requests" }, (payload) => {
+          const updated = payload.new || {};
+          showToast(`Update on ${updated.control_no || "Request"}: ${statusLabel(updated.status)}`);
+          fetchItems();
+        })
+        .on("postgres_changes", { event: "INSERT", schema: "public", table: "requests" }, () => {
+          fetchItems();
+        })
+        .subscribe();
+    }
+
+    async function saveRequestForm() {
+      if (currentRole !== "creator") return alert("Creator lang ang pwede maghimo og Request Form.");
+
+      const pdlName = document.getElementById("fPdlName").value.trim();
+      const dorm = document.getElementById("fDorm").value.trim();
+      const purpose = document.getElementById("fPurpose").value.trim();
+      const entryDate = document.getElementById("fEntryDate").value || todayISO();
+
+      const validItems = draftRows
+        .map(r => ({ name: r.name.trim(), qty: r.qty.trim() || "1" }))
+        .filter(r => r.name !== "");
+
+      if (!pdlName) return alert("Palihug isulat ang PDL Name.");
+      if (!validItems.length) return alert("Palihug pagbutang og bisan usa ka Item Requested.");
+
+      const controlNo = generateNextControlNo(entryDate);
+
+      const newRow = {
+        id: "req-" + Date.now(),
+        control_no: controlNo,
+        title: `Request Form - ${pdlName}`,
+        details: purpose,
+        pdl_name: pdlName,
+        dorm,
+        purpose,
+        entry_date: entryDate,
+        items: validItems,
+        status: "draft",
+        checked_by: "",
+        chief_wdu_by: "",
+        reviewed_by: "",
+        approved_by: "",
+        comments: [
+          { author: `${currentUser.email} (Creator)`, role: "creator", text: `Created Request Form (${controlNo}).`, time: nowStamp() }
+        ]
+      };
+
+      const { error } = await sb.from("requests").insert([newRow]);
+      if (error) return alert("Error saving form: " + error.message);
+
+      document.getElementById("fPdlName").value = "";
+      document.getElementById("fDorm").value = "";
+      document.getElementById("fPurpose").value = "";
+      draftRows = [{ name: "", qty: "1" }];
+      renderDraftRows();
+      await fetchItems();
+    }
+
+    async function sendToChecker(id) {
+      if (currentRole !== "creator") return;
+      const item = cachedItems.find(x => x.id === id);
+      if (!item) return;
+
+      const updatedComments = [
+        ...(item.comments || []),
+        { author: `${currentUser.email} (Creator)`, role: "creator", text: "Transferred file to Checker.", time: nowStamp() }
+      ];
+
+      const { error } = await sb.from("requests")
+        .update({ status: "for_checker", comments: updatedComments })
+        .eq("id", id);
+
+      if (error) alert(error.message);
+      else await fetchItems();
+    }
+
+    async function checkerDecide(id, isApproved) {
+      if (currentRole !== "checker") return;
+      const item = cachedItems.find(x => x.id === id);
+      if (!item) return;
+
+      const noteInput = document.getElementById("comment-" + id);
+      const noteText = noteInput ? noteInput.value.trim() : "";
+
+      const nextStatus = isApproved ? "for_chief_wdu" : "for_viewer_rejected";
+      const label = isApproved ? "APPROVED" : "DISAPPROVED";
+      const msg = isApproved
+        ? `Approved by Checker & transferred to Chief WDU.${noteText ? " Note: " + noteText : ""}`
+        : `Disapproved by Checker & transferred to Viewer.${noteText ? " Reason: " + noteText : ""}`;
+
+      const updatedComments = [
+        ...(item.comments || []),
+        { author: "Checker", role: "checker", text: `[${label}] ${msg}`, time: nowStamp() }
+      ];
+
+      const { error } = await sb.from("requests")
+        .update({
+          status: nextStatus,
+          checked_by: `${label} • ${nowStamp()}`,
+          comments: updatedComments
+        })
+        .eq("id", id);
+
+      if (error) alert(error.message);
+      else await fetchItems();
+    }
+
+    async function chiefWduDecide(id, isApproved) {
+      if (currentRole !== "chief_wdu") return;
+      const item = cachedItems.find(x => x.id === id);
+      if (!item) return;
+
+      const noteInput = document.getElementById("comment-" + id);
+      const noteText = noteInput ? noteInput.value.trim() : "";
+
+      const nextStatus = isApproved ? "for_searcher" : "for_viewer_rejected";
+      const label = isApproved ? "APPROVED" : "DISAPPROVED";
+      const msg = isApproved
+        ? `Approved by Chief WDU & transferred to Searcher.${noteText ? " Note: " + noteText : ""}`
+        : `Disapproved by Chief WDU & transferred to Viewer.${noteText ? " Reason: " + noteText : ""}`;
+
+      const updatedComments = [
+        ...(item.comments || []),
+        { author: "JO2 Jimmy M. Maglang (Chief WDU)", role: "chief_wdu", text: `[${label}] ${msg}`, time: nowStamp() }
+      ];
+
+      const { error } = await sb.from("requests")
+        .update({
+          status: nextStatus,
+          chief_wdu_by: `${label} • ${nowStamp()}`,
+          comments: updatedComments
+        })
+        .eq("id", id);
+
+      if (error) alert(error.message);
+      else await fetchItems();
+    }
+
+    async function searcherDecide(id, isApproved) {
+      if (currentRole !== "searcher") return;
+      const item = cachedItems.find(x => x.id === id);
+      if (!item) return;
+
+      const noteInput = document.getElementById("comment-" + id);
+      const noteText = noteInput ? noteInput.value.trim() : "";
+
+      const nextStatus = isApproved ? "for_warden" : "for_viewer_rejected";
+      const label = isApproved ? "APPROVED" : "DISAPPROVED";
+      const msg = isApproved
+        ? `Approved by Chief Searcher & transferred to Admin/Warden.${noteText ? " Note: " + noteText : ""}`
+        : `Disapproved by Chief Searcher & transferred to Viewer.${noteText ? " Reason: " + noteText : ""}`;
+
+      const updatedComments = [
+        ...(item.comments || []),
+        { author: "SJO3 Noel C. Mira (Chief Searcher)", role: "searcher", text: `[${label}] ${msg}`, time: nowStamp() }
+      ];
+
+      const { error } = await sb.from("requests")
+        .update({
+          status: nextStatus,
+          reviewed_by: `${label} • ${nowStamp()}`,
+          comments: updatedComments
+        })
+        .eq("id", id);
+
+      if (error) alert(error.message);
+      else await fetchItems();
+    }
+
+    async function wardenDecide(id, isApproved) {
+      if (currentRole !== "approver") return;
+      const item = cachedItems.find(x => x.id === id);
+      if (!item) return;
+
+      const noteInput = document.getElementById("comment-" + id);
+      const noteText = noteInput ? noteInput.value.trim() : "";
+
+      if (!noteText) {
+        alert("Palihug butangi og comment/remarks sa Warden sa dili pa mo-Approve o Disapprove.");
+        if (noteInput) noteInput.focus();
+        return;
+      }
+
+      const nextStatus = isApproved ? "for_viewer_approved" : "for_viewer_rejected";
+      const label = isApproved ? "APPROVED" : "DISAPPROVED";
+
+      const updatedComments = [
+        ...(item.comments || []),
+        {
+          author: "JSUPT. ROVIE ANN N. ALCANTARA (Admin/Warden)",
+          role: "approver",
+          text: `[${label}] ${noteText} (Transferred to Viewer)`,
+          time: nowStamp()
+        }
+      ];
+
+      const { error } = await sb.from("requests")
+        .update({
+          status: nextStatus,
+          approved_by: `${label} • ${nowStamp()}`,
+          comments: updatedComments
+        })
+        .eq("id", id);
+
+      if (error) alert(error.message);
+      else await fetchItems();
+    }
+
+    async function markViewerDone(id) {
+      if (currentRole !== "viewer") return;
+      const item = cachedItems.find(x => x.id === id);
+      if (!item) return;
+
+      const finalDecision = item.status === "for_viewer_approved" ? "APPROVED" : "DISAPPROVED";
+      const updatedComments = [
+        ...(item.comments || []),
+        {
+          author: `${currentUser.email} (Viewer)`,
+          role: "viewer",
+          text: `Marked as DONE (${finalDecision}). File returned to Creator archive.`,
+          time: nowStamp()
+        }
+      ];
+
+      expandedViewerIds.delete(id);
+
+      const { error } = await sb.from("requests")
+        .update({
+          status: "archived_done",
+          comments: updatedComments
+        })
+        .eq("id", id);
+
+      if (error) alert(error.message);
+      else await fetchItems();
+    }
+
+    async function postCommentOnly(id) {
+      if (currentRole === "viewer") return;
+      const item = cachedItems.find(x => x.id === id);
+      if (!item) return;
+
+      const noteInput = document.getElementById("comment-" + id);
+      const text = noteInput ? noteInput.value.trim() : "";
+      if (!text) return;
+
+      const updatedComments = [
+        ...(item.comments || []),
+        { author: `${currentUser.email} (${roleDisplayName(currentRole)})`, role: currentRole, text, time: nowStamp() }
+      ];
+
+      const { error } = await sb.from("requests")
+        .update({ comments: updatedComments })
+        .eq("id", id);
+
+      if (error) alert(error.message);
+      else await fetchItems();
+    }
+
+    function statusLabel(status) {
+      if (status === "draft") return "Draft (Creator)";
+      if (status === "for_checker" || status === "pending_check") return "With Checker";
+      if (status === "for_chief_wdu" || status === "checked") return "With Chief WDU";
+      if (status === "for_searcher" || status === "reviewed") return "With Searcher";
+      if (status === "for_warden") return "With Admin / Warden";
+      if (status === "for_viewer_approved" || status === "approved") return "✔ Approved (With Viewer)";
+      if (status === "for_viewer_rejected" || status === "rejected") return "✖ Disapproved (With Viewer)";
+      if (status === "archived_done") return "✔ Done (Returned to Creator)";
+      return status;
+    }
+
+    function renderStepsTrack(status) {
+      const idxMap = {
+        draft: 1,
+        for_checker: 2, pending_check: 2,
+        for_chief_wdu: 3, checked: 3,
+        for_searcher: 4, reviewed: 4,
+        for_warden: 5,
+        for_viewer_approved: 6, approved: 6,
+        for_viewer_rejected: 6, rejected: 6,
+        archived_done: 7
+      };
+      const step = idxMap[status] || 1;
+      const isRejected = ["for_viewer_rejected", "rejected"].includes(status);
+
+      const cls = (n) => {
+        if (step > n) return "done";
+        if (step === n) return isRejected && n === 6 ? "rejected" : "current";
+        return "";
+      };
+
+      return `
+        <div class="steps-track">
+          <div class="step-pill ${cls(1)}">1. Creator</div>
+          <div class="step-pill ${cls(2)}">2. Checker</div>
+          <div class="step-pill ${cls(3)}">3. Chief WDU</div>
+          <div class="step-pill ${cls(4)}">4. Searcher</div>
+          <div class="step-pill ${cls(5)}">5. Warden</div>
+          <div class="step-pill ${cls(6)}">${step === 7 ? "6. ✔ Done" : "6. Viewer"}</div>
+        </div>
+      `;
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;");
+    }
+
+    function renderViewerItem(item) {
+      const isExpanded = expandedViewerIds.has(item.id);
+
+      if (!isExpanded) {
+        return `
+          <div class="viewer-compact-card" onclick="toggleViewerCard('${item.id}')" title="I-click aron makita ang Request Form">
+            <div class="viewer-name-dorm">
+              <div class="viewer-name">Name: ${escapeHtml(item.pdl_name || "Unnamed")}</div>
+              <div class="viewer-dorm">Dorm: ${escapeHtml(item.dorm || "-")}</div>
+            </div>
+            <div style="display:flex;align-items:center;gap:10px;">
+              <span class="muted" style="font-size:0.82rem;">Click to view Request ▼</span>
+            </div>
+          </div>
+        `;
+      }
+
+      return `
+        <div style="margin-bottom:8px;">
+          <button type="button" class="btn-secondary no-print" style="margin-bottom:8px;font-size:0.8rem;" onclick="toggleViewerCard('${item.id}')">▲ Hide Details (Back to Name & Dorm)</button>
+          ${renderFormCard(item, true)}
+        </div>
+      `;
+    }
+
+    function renderFormCard(item, isViewerExpanded = false) {
+      const itemsList = Array.isArray(item.items) && item.items.length
+        ? item.items
+        : [{ name: item.title || "-", qty: "-" }];
+
+      const paddedRows = [...itemsList];
+      while (paddedRows.length < 4) paddedRows.push({ name: "", qty: "" });
+
+      const rowsHtml = paddedRows.map(r => `
+        <tr>
+          <td>${escapeHtml(r.name) || "&nbsp;"}</td>
+          <td class="qty-col">${escapeHtml(r.qty) || "&nbsp;"}</td>
+        </tr>
+      `).join("");
+
+      let actionButtons = "";
+
+      if (currentRole === "creator" && item.status === "draft") {
+        actionButtons += `<button class="btn-send" onclick="sendToChecker('${item.id}')">Send to Checker</button>`;
+      }
+      if (currentRole === "checker" && (item.status === "for_checker" || item.status === "pending_check")) {
+        actionButtons += `
+          <button class="btn-approve" onclick="checkerDecide('${item.id}', true)">✔ Approve (Transfer to Chief WDU)</button>
+          <button class="btn-reject" onclick="checkerDecide('${item.id}', false)">✖ Disapprove</button>
+        `;
+      }
+      if (currentRole === "chief_wdu" && (item.status === "for_chief_wdu" || item.status === "checked")) {
+        actionButtons += `
+          <button class="btn-approve" onclick="chiefWduDecide('${item.id}', true)">✔ Approve (Transfer to Searcher)</button>
+          <button class="btn-reject" onclick="chiefWduDecide('${item.id}', false)">✖ Disapprove</button>
+        `;
+      }
+      if (currentRole === "searcher" && (item.status === "for_searcher" || item.status === "reviewed")) {
+        actionButtons += `
+          <button class="btn-approve" onclick="searcherDecide('${item.id}', true)">✔ Approve (Transfer to Warden)</button>
+          <button class="btn-reject" onclick="searcherDecide('${item.id}', false)">✖ Disapprove</button>
+        `;
+      }
+      if (currentRole === "approver" && item.status === "for_warden") {
+        actionButtons += `
+          <button class="btn-approve" onclick="wardenDecide('${item.id}', true)">✔ Approve (Transfer to Viewer)</button>
+          <button class="btn-reject" onclick="wardenDecide('${item.id}', false)">✖ Disapprove (Transfer to Viewer)</button>
+        `;
+      }
+      if (currentRole === "viewer" && isViewerExpanded) {
+        actionButtons += `
+          <button class="btn-approve" onclick="markViewerDone('${item.id}')">✔ Mark as Done (Return to Creator)</button>
+        `;
+      }
+
+      if (currentRole !== "viewer") {
+        const btnText = currentRole === "approver" ? "Comment Only" : "Post Comment";
+        actionButtons += `
+          <div class="comment-row">
+            <input type="text" id="comment-${item.id}" placeholder="Butang og comment o remarks..." />
+            <button class="btn-secondary" onclick="postCommentOnly('${item.id}')">${btnText}</button>
+          </div>
+        `;
+      }
+
+      const commentsHtml = (item.comments || []).map(c => `
+        <div class="comment-item">
+          <strong>${escapeHtml(c.author)}</strong> <span class="muted">(${escapeHtml(c.time)})</span>: ${escapeHtml(c.text)}
+        </div>
+      `).join("");
+
+      const isSubmitted = item.status !== "draft";
+      const checkerRejected = (item.checked_by || "").startsWith("DISAPPROVED");
+      const chiefRejected = (item.chief_wdu_by || "").startsWith("DISAPPROVED");
+      const searcherRejected = (item.reviewed_by || "").startsWith("DISAPPROVED");
+      const wardenRejected = (item.approved_by || "").startsWith("DISAPPROVED");
+
+      return `
+        <section class="paper-form">
+          <div class="paper-header">
+            <div class="paper-title">Request Form</div>
+            <div style="display:flex;align-items:center;gap:8px;">
+              <span class="badge st-${escapeHtml(item.status)}">${escapeHtml(statusLabel(item.status))}</span>
+              <button type="button" class="btn-secondary no-print" style="padding:5px 10px;font-size:0.78rem;" onclick="window.print()">Print</button>
+            </div>
+          </div>
+
+          ${renderStepsTrack(item.status)}
+
+          <div class="paper-meta-grid">
+            <div class="paper-line">
+              <strong>Name:</strong>
+              <span class="paper-val">${escapeHtml(item.pdl_name || "")}</span>
+            </div>
+            <div class="paper-line">
+              <strong>Dorm:</strong>
+              <span class="paper-val">${escapeHtml(item.dorm || "")}</span>
+            </div>
+            <div class="paper-line">
+              <strong>Purpose:</strong>
+              <span class="paper-val">${escapeHtml(item.purpose || item.details || "")}</span>
+            </div>
+            <div class="paper-line">
+              <strong>Control #:</strong>
+              <span class="paper-val">${escapeHtml(item.control_no || item.id)}</span>
+            </div>
+            <div class="paper-line">
+              <strong>Entry Date:</strong>
+              <span class="paper-val">${escapeHtml(item.entry_date || "")}</span>
+            </div>
+          </div>
+
+          <table class="paper-table">
+            <thead>
+              <tr>
+                <th>Item Requested</th>
+                <th class="qty-col">Quantity</th>
+              </tr>
+            </thead>
+            <tbody>${rowsHtml}</tbody>
+          </table>
+
+          <div class="sig-row-4">
+            <div class="sig-box">
+              <div class="sig-label">Requested By:</div>
+              <div class="sig-area">
+                ${isSubmitted ? `
+                  <div class="e-sign-script">${escapeHtml(item.pdl_name || "Signed")}</div>
+                  <div class="e-stamp">✔ SUBMITTED</div>
+                ` : ""}
+              </div>
+              <div class="sig-line">${escapeHtml(item.pdl_name || "PDL Name")}</div>
+              <div class="sig-sub">PDL Name</div>
+            </div>
+
+            <div class="sig-box">
+              <div class="sig-label">Checked By:</div>
+              <div class="sig-area">
+                ${item.checked_by ? `
+                  <div class="e-sign-script" style="color:${checkerRejected ? "#b91c1c" : "#1d4ed8"};">Checked</div>
+                  <div class="e-stamp ${checkerRejected ? "rejected" : ""}">${checkerRejected ? "✖ " : "✔ "}${escapeHtml(item.checked_by)}</div>
+                ` : ""}
+              </div>
+              <div class="sig-line">CHECKER</div>
+              <div class="sig-sub">(INITIAL VERIFICATION)</div>
+            </div>
+
+            <div class="sig-box">
+              <div class="sig-label">Chief WDU:</div>
+              <div class="sig-area">
+                ${item.chief_wdu_by ? `
+                  <div class="e-sign-script" style="color:${chiefRejected ? "#b91c1c" : "#1d4ed8"};">J. M. Maglang</div>
+                  <div class="e-stamp ${chiefRejected ? "rejected" : ""}">${chiefRejected ? "✖ " : "✔ "}${escapeHtml(item.chief_wdu_by)}</div>
+                ` : ""}
+              </div>
+              <div class="sig-line">JO2 Jimmy M. Maglang</div>
+              <div class="sig-sub">(CHIEF WDU / JNOR)</div>
+            </div>
+
+            <div class="sig-box">
+              <div class="sig-label">Searcher:</div>
+              <div class="sig-area">
+                ${item.reviewed_by ? `
+                  <div class="e-sign-script" style="color:${searcherRejected ? "#b91c1c" : "#1d4ed8"};">N. C. Mira</div>
+                  <div class="e-stamp ${searcherRejected ? "rejected" : ""}">${searcherRejected ? "✖ " : "✔ "}${escapeHtml(item.reviewed_by)}</div>
+                ` : ""}
+              </div>
+              <div class="sig-line">SJO3 Noel C. Mira</div>
+              <div class="sig-sub">(CHIEF SEARCHER)</div>
+            </div>
+          </div>
+
+          <div class="sig-warden">
+            <div class="sig-label" style="text-align:left;">Approved By:</div>
+            <div class="sig-area">
+              ${item.approved_by ? `
+                <div class="e-sign-script" style="color:${wardenRejected ? "#b91c1c" : "#1d4ed8"};">R. A. N. Alcantara</div>
+                <div class="e-stamp ${wardenRejected ? "rejected" : ""}">${wardenRejected ? "✖ " : "✔ "}${escapeHtml(item.approved_by)}</div>
+              ` : ""}
+            </div>
+            <div class="sig-line">JSUPT. ROVIE ANN N. ALCANTARA</div>
+            <div class="sig-sub">(ADMIN / WARDEN)</div>
+          </div>
+
+          <div class="workflow-bar no-print">
+            <div class="actions">${actionButtons}</div>
+            <div class="comments-list">
+              <div class="muted" style="margin-bottom:4px;">Approval Remarks & History:</div>
+              ${commentsHtml || `<div class="muted">Wala pay remarks.</div>`}
+            </div>
+          </div>
+        </section>
+      `;
+    }
+
+    function render() {
+      const container = document.getElementById("itemsContainer");
+      const summaryEl = document.getElementById("archiveSummary");
+
+      let filtered = cachedItems.filter(item => {
+        const dateOk = !activeDateFilter || extractDateKey(item) === activeDateFilter;
+        return dateOk;
+      });
+
+      if (currentRole === "viewer") {
+        filtered = filtered.filter(item =>
+          ["for_viewer_approved", "for_viewer_rejected", "approved", "rejected"].includes(item.status)
+        );
+      } else {
+        filtered = filtered.filter(item => matchesStatusTab(item));
+      }
+
+      if (summaryEl) {
+        const dateLabel = activeDateFilter ? `Date: ${activeDateFilter}` : "All Dates";
+        summaryEl.textContent = currentRole === "viewer"
+          ? `${dateLabel} • ${filtered.length} item(s) waiting for Viewer`
+          : `${dateLabel} • ${filtered.length} form(s)`;
+      }
+
+      if (!filtered.length) {
+        container.innerHTML = `<div class="form-card"><span class="muted">${currentRole === "viewer" ? "Walay pending files sa Viewer karon." : "Walay Request Forms nakit-an sa napili nga filter."}</span></div>`;
+        return;
+      }
+
+      const groups = new Map();
+      filtered.forEach(item => {
+        const key = extractDateKey(item);
+        if (!groups.has(key)) groups.set(key, []);
+        groups.get(key).push(item);
+      });
+
+      const sortedDates = Array.from(groups.keys()).sort((a, b) => b.localeCompare(a));
+
+      container.innerHTML = sortedDates.map(dateKey => {
+        const list = groups.get(dateKey);
+        const isToday = dateKey === todayISO();
+        return `
+          <div class="date-group-header">
+            <span>Date: ${escapeHtml(dateKey)} ${isToday ? '<span style="color:#38bdf8;font-size:0.82rem;">(Today)</span>' : '<span style="color:#94a3b8;font-size:0.82rem;">(Archive)</span>'}</span>
+            <span class="date-count">${list.length} ${list.length === 1 ? "Request" : "Requests"}</span>
+          </div>
+          ${list.map(item => currentRole === "viewer" ? renderViewerItem(item) : renderFormCard(item)).join("")}
+        `;
+      }).join("");
+    }
+
+    (async () => {
+      const { data: { session } } = await sb.auth.getSession();
+      if (session?.user) {
+        await initAuthenticatedUser(session.user);
+      } else {
+        showLogin();
+      }
+    })();
+  </script>
+</body>
+</html>
