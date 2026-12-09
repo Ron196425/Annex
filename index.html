@@ -23,12 +23,13 @@
       --red: #dc3545;
       --grey: #6c757d;
       --excel: #1d6f42;
+      --import: #6f42c1;
       --accent: #3b82f6;
     }
 
     * { box-sizing: border-box; font-family: "Segoe UI", Tahoma, sans-serif; }
     body { margin: 0; padding: 20px; background: var(--bg-main); color: var(--text-main); }
-    .container { max-width: 1100px; margin: 0 auto; }
+    .container { max-width: 1150px; margin: 0 auto; }
 
     /* Header */
     .header {
@@ -58,14 +59,14 @@
       background: var(--bg-panel); border: 1px solid var(--border);
       border-radius: 8px; padding: 18px; margin-bottom: 16px;
     }
-    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
-    @media (max-width: 700px) { .form-row { grid-template-columns: 1fr; } }
+    .form-row { display: grid; grid-template-columns: 0.8fr 1.4fr 0.8fr; gap: 16px; }
+    @media (max-width: 820px) { .form-row { grid-template-columns: 1fr; } }
 
-    .input-group { display: flex; align-items: center; gap: 12px; }
-    .input-group label { font-weight: 700; font-size: 14px; min-width: 55px; }
+    .input-group { display: flex; align-items: center; gap: 10px; }
+    .input-group label { font-weight: 700; font-size: 13px; white-space: nowrap; }
 
     input[type="text"], input[type="password"] {
-      width: 100%; padding: 10px 14px; background: var(--bg-input);
+      width: 100%; padding: 10px 12px; background: var(--bg-input);
       border: 1px solid var(--border); border-radius: 6px; color: var(--text-main);
       font-size: 14px; outline: none;
     }
@@ -74,7 +75,7 @@
     /* Buttons */
     .actions-bar { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 16px; align-items: center; }
     button {
-      border: none; border-radius: 6px; padding: 9px 16px; font-size: 14px;
+      border: none; border-radius: 6px; padding: 9px 15px; font-size: 14px;
       font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
     }
     button:hover { opacity: 0.9; }
@@ -82,6 +83,7 @@
     .btn-update { background: var(--yellow); color: #111; }
     .btn-transfer { background: var(--cyan); color: #fff; }
     .btn-delete { background: var(--red); color: #fff; }
+    .btn-import { background: var(--import); color: #fff; }
     .btn-clear { background: var(--grey); color: #fff; margin-left: auto; }
     .btn-excel { background: var(--excel); color: #fff; }
     .btn-auth { background: var(--accent); color: #fff; }
@@ -97,7 +99,7 @@
       display: flex; justify-content: space-between; align-items: center;
       flex-wrap: wrap; gap: 12px; margin-bottom: 14px;
     }
-    .search-box { width: 340px; max-width: 100%; }
+    .search-box { width: 360px; max-width: 100%; }
     .total-pop { font-size: 16px; font-weight: 700; }
 
     /* Directory Table */
@@ -105,12 +107,12 @@
       border: 1px solid var(--border); border-radius: 6px; overflow: hidden; background: var(--bg-panel);
     }
     .directory-header {
-      display: grid; grid-template-columns: 1.4fr 1fr; background: #2b2e34;
+      display: grid; grid-template-columns: 1.5fr 1fr; background: #2b2e34;
       padding: 12px 16px; font-weight: 700; font-size: 14px; border-bottom: 1px solid var(--border);
     }
     .directory-list { max-height: 480px; overflow-y: auto; }
     .dorm-row {
-      display: grid; grid-template-columns: 1.4fr 1fr; padding: 11px 16px;
+      display: grid; grid-template-columns: 1.5fr 1fr; padding: 11px 16px;
       border-bottom: 1px solid #2b2e33; cursor: pointer; background: var(--bg-row);
     }
     .dorm-row:hover { background: var(--bg-row-hover); }
@@ -121,12 +123,16 @@
     .members-container { background: #17181b; border-bottom: 1px solid var(--border); display: none; }
     .members-container.open { display: block; }
     .member-item {
-      display: grid; grid-template-columns: 1.4fr 1fr; padding: 9px 16px 9px 44px;
+      display: grid; grid-template-columns: 1.5fr 1fr; padding: 9px 16px 9px 44px;
       border-top: 1px solid #24262b; font-size: 14px;
     }
     body.is-editor .member-item { cursor: pointer; }
     body.is-editor .member-item:hover { background: #252830; }
     .member-item.selected { background: #1f3a52; border-left: 4px solid #4fc3f7; }
+    .pdl-tag {
+      display: inline-block; background: #2c313a; color: #90caf9;
+      padding: 2px 7px; border-radius: 4px; font-size: 12px; font-weight: 700; margin-right: 8px;
+    }
     .member-status { color: var(--text-muted); font-size: 13px; }
     .empty-state { padding: 28px; text-align: center; color: var(--text-muted); }
 
@@ -166,6 +172,10 @@
     <div class="card editor-only">
       <div class="form-row">
         <div class="input-group">
+          <label for="pdlInput">PDL ID:</label>
+          <input type="text" id="pdlInput" placeholder="Ex. PDL-001" />
+        </div>
+        <div class="input-group">
           <label for="nameInput">NAME:</label>
           <input type="text" id="nameInput" placeholder="Apelyido, Pangalan" />
         </div>
@@ -182,6 +192,14 @@
       <button class="btn-update" onclick="updateResident()">✏️ Update Info</button>
       <button class="btn-transfer" onclick="transferDorm()">🔄 Transfer Dorm</button>
       <button class="btn-delete" onclick="deleteResident()">🗑️ Delete</button>
+      <button class="btn-import" onclick="triggerExcelImport()">📤 Import Excel</button>
+      <input
+        type="file"
+        id="excelFileInput"
+        accept=".xlsx,.xls,.csv"
+        style="display:none;"
+        onchange="handleExcelImport(event)"
+      />
       <button class="btn-clear" onclick="clearForm()">🧹 Clear</button>
     </div>
 
@@ -191,7 +209,7 @@
         <input
           type="text"
           id="searchInput"
-          placeholder="🔍 Search name or dorm..."
+          placeholder="🔍 Search PDL ID, name, or dorm..."
           oninput="renderDirectory()"
         />
       </div>
@@ -242,7 +260,7 @@
     // 1. SUPABASE CONFIG (Ilisi ang SUPABASE_ANON_KEY)
     // =========================================================
     const SUPABASE_URL = "https://ripijcajfwpghvrfrytl.supabase.co";
-    const SUPABASE_ANON_KEY = "sb_publishable_aAdxnI7hiW8Uet8Mp4mNXw_IGsR2LH5";
+    const SUPABASE_ANON_KEY = "YOUR_SUPABASE_ANON_KEY";
     const USERNAME_DOMAIN = "annex.local";
     const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
@@ -368,18 +386,29 @@
     // 4. EDITOR CRUD ACTIONS
     // =========================================================
     function normalizeDorm(raw) {
-      return raw.trim().replace(/^dorm\s*/i, "").trim();
+      return String(raw || "").trim().replace(/^dorm\s*/i, "").trim();
     }
 
     async function addResident() {
       if (!isEditor) return;
+      const pdl_id = document.getElementById("pdlInput").value.trim() || null;
       const name = document.getElementById("nameInput").value.trim();
       const dorm = normalizeDorm(document.getElementById("dormInput").value);
       if (!name || !dorm) return alert("Palihug isulod ang NAME ug DORM.");
 
-      const { error } = await db.from("dorm_residents").insert([
-        { name, dorm, status: "Active", updated_by: currentUser.email }
-      ]);
+      const payload = {
+        pdl_id,
+        name,
+        dorm,
+        status: "Active",
+        updated_by: currentUser.email,
+        updated_at: new Date().toISOString()
+      };
+
+      // Kung naay PDL ID, upsert aron automatic ma-overwrite kung existing na
+      const { error } = pdl_id
+        ? await db.from("dorm_residents").upsert([payload], { onConflict: "pdl_id" })
+        : await db.from("dorm_residents").insert([payload]);
 
       if (error) return alert("Error: " + error.message);
       expandedDorms.add(dorm);
@@ -389,13 +418,20 @@
 
     async function updateResident() {
       if (!isEditor || !selectedId) return alert("Pag-click una og tawo sa listahan.");
+      const pdl_id = document.getElementById("pdlInput").value.trim() || null;
       const name = document.getElementById("nameInput").value.trim();
       const dorm = normalizeDorm(document.getElementById("dormInput").value);
       if (!name || !dorm) return alert("Dili pwede blangko ang NAME o DORM.");
 
       const { error } = await db
         .from("dorm_residents")
-        .update({ name, dorm, updated_by: currentUser.email, updated_at: new Date().toISOString() })
+        .update({
+          pdl_id,
+          name,
+          dorm,
+          updated_by: currentUser.email,
+          updated_at: new Date().toISOString()
+        })
         .eq("id", selectedId);
 
       if (error) return alert("Error: " + error.message);
@@ -448,6 +484,7 @@
 
     function clearForm() {
       selectedId = null;
+      document.getElementById("pdlInput").value = "";
       document.getElementById("nameInput").value = "";
       document.getElementById("dormInput").value = "";
       renderDirectory();
@@ -458,6 +495,7 @@
       const person = residents.find((r) => r.id === id);
       if (!person) return;
       selectedId = id;
+      document.getElementById("pdlInput").value = person.pdl_id || "";
       document.getElementById("nameInput").value = person.name;
       document.getElementById("dormInput").value = person.dorm;
       renderDirectory();
@@ -470,7 +508,109 @@
     }
 
     // =========================================================
-    // 5. RENDER & EXCEL EXPORT
+    // 5. IMPORT EXCEL (OVERWRITE IF PDL ID EXISTS)
+    // =========================================================
+    function triggerExcelImport() {
+      if (!isEditor) return;
+      const input = document.getElementById("excelFileInput");
+      input.value = "";
+      input.click();
+    }
+
+    function pickColumn(row, candidates) {
+      const keys = Object.keys(row);
+      for (const cand of candidates) {
+        const found = keys.find((k) => k.trim().toLowerCase() === cand.toLowerCase());
+        if (found && row[found] !== undefined && String(row[found]).trim() !== "") {
+          return String(row[found]).trim();
+        }
+      }
+      return "";
+    }
+
+    async function handleExcelImport(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      try {
+        const buffer = await file.arrayBuffer();
+        const workbook = XLSX.read(buffer, { type: "array" });
+        const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+        const rows = XLSX.utils.sheet_to_json(firstSheet, { defval: "" });
+
+        if (!rows.length) {
+          alert("Walay sulod ang Excel file.");
+          return;
+        }
+
+        const withPdlMap = new Map();
+        const withoutPdl = [];
+        let skipped = 0;
+
+        rows.forEach((row) => {
+          const pdlId = pickColumn(row, ["PDL ID", "PDL_ID", "PDLID", "ID"]);
+          const name = pickColumn(row, ["Name (Apelyido, Pangalan)", "Name", "Full Name", "Pangalan"]);
+          const rawDorm = pickColumn(row, ["Dorm", "Dormitory", "Dorm No", "Dorm Number"]);
+          const status = pickColumn(row, ["Details / Status", "Status", "Details"]) || "Active";
+          const dorm = normalizeDorm(rawDorm);
+
+          if (!name || !dorm) {
+            skipped++;
+            return;
+          }
+
+          const record = {
+            pdl_id: pdlId || null,
+            name,
+            dorm,
+            status,
+            updated_by: currentUser.email,
+            updated_at: new Date().toISOString()
+          };
+
+          if (pdlId) {
+            // Deduplicate sa sulod sa Excel kung nag-doble ang PDL ID
+            withPdlMap.set(pdlId, record);
+          } else {
+            withoutPdl.push(record);
+          }
+        });
+
+        const upsertList = Array.from(withPdlMap.values());
+
+        if (upsertList.length === 0 && withoutPdl.length === 0) {
+          alert("Walay valid nga rows. Siguroa nga naay 'Name' ug 'Dorm' columns ang Excel.");
+          return;
+        }
+
+        // Batch upsert para sa tanang naay PDL ID (overwrite kung existing)
+        if (upsertList.length > 0) {
+          const { error } = await db
+            .from("dorm_residents")
+            .upsert(upsertList, { onConflict: "pdl_id" });
+          if (error) throw error;
+        }
+
+        // Insert para sa mga walay PDL ID
+        if (withoutPdl.length > 0) {
+          const { error } = await db.from("dorm_residents").insert(withoutPdl);
+          if (error) throw error;
+        }
+
+        await fetchResidents();
+        alert(
+          `Import Complete!\n` +
+          `• Imported / Overwritten (with PDL ID): ${upsertList.length}\n` +
+          `• Added (without PDL ID): ${withoutPdl.length}\n` +
+          `• Skipped (incomplete): ${skipped}`
+        );
+      } catch (err) {
+        alert("Import failed: " + (err.message || err));
+      }
+    }
+
+    // =========================================================
+    // 6. RENDER & EXCEL EXPORT
     // =========================================================
     function renderDirectory() {
       const query = document.getElementById("searchInput").value.trim().toLowerCase();
@@ -479,7 +619,10 @@
       document.getElementById("totalPopulation").textContent = `Total Population: ${residents.length}`;
 
       const filtered = residents.filter(
-        (r) => r.name.toLowerCase().includes(query) || r.dorm.toLowerCase().includes(query)
+        (r) =>
+          (r.pdl_id && r.pdl_id.toLowerCase().includes(query)) ||
+          r.name.toLowerCase().includes(query) ||
+          r.dorm.toLowerCase().includes(query)
       );
 
       if (filtered.length === 0) {
@@ -505,7 +648,10 @@
             .map(
               (m) => `
               <div class="member-item ${m.id === selectedId ? "selected" : ""}" onclick="selectMember(${m.id})">
-                <div>👤 ${escapeHtml(m.name)}</div>
+                <div>
+                  ${m.pdl_id ? `<span class="pdl-tag">${escapeHtml(m.pdl_id)}</span>` : ""}
+                  👤 ${escapeHtml(m.name)}
+                </div>
                 <div class="member-status">${escapeHtml(m.status || "Active")}</div>
               </div>`
             )
@@ -535,6 +681,7 @@
 
       const masterRows = sorted.map((r, i) => ({
         "No.": i + 1,
+        "PDL ID": r.pdl_id || "",
         "Dorm": `Dorm ${r.dorm}`,
         "Name (Apelyido, Pangalan)": r.name,
         "Details / Status": r.status || "Active"
@@ -548,7 +695,9 @@
       summaryRows.push({ "Dorm": "GRAND TOTAL", "Total Persons": residents.length });
 
       const wb = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(masterRows), "Masterlist");
+      const wsMaster = XLSX.utils.json_to_sheet(masterRows);
+      wsMaster["!cols"] = [{ wch: 6 }, { wch: 16 }, { wch: 14 }, { wch: 32 }, { wch: 26 }];
+      XLSX.utils.book_append_sheet(wb, wsMaster, "Masterlist");
       XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(summaryRows), "Dorm Summary");
       XLSX.writeFile(wb, `Annex_Population_${new Date().toISOString().slice(0, 10)}.xlsx`);
     }
