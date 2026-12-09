@@ -38,8 +38,13 @@
     }
     .header-title { display: flex; align-items: center; gap: 12px; font-size: 21px; font-weight: 700; }
     .shield-badge {
-      width: 34px; height: 34px; border-radius: 8px; background: #2c3e50;
-      border: 2px solid #90caf9; display: flex; align-items: center; justify-content: center;
+      width: 44px; height: 44px; border-radius: 50%;
+      background: transparent; border: none;
+      display: flex; align-items: center; justify-content: center;
+      overflow: hidden; flex-shrink: 0;
+    }
+    .shield-badge img {
+      width: 100%; height: 100%; object-fit: contain;
     }
     .header-controls { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 
@@ -156,7 +161,9 @@
     <!-- Top Header -->
     <div class="header">
       <div class="header-title">
-        <div class="shield-badge">🛡️</div>
+        <div class="shield-badge">
+          <img src="annex-logo.png" alt="Davao City Jail Annex Logo" />
+        </div>
         <span>ANNEX POPULATION - DORM DIRECTORY</span>
       </div>
 
